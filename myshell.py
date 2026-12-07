@@ -8,6 +8,31 @@ class MyShell:
     def __init__(self):
         self.line = ""
         self.user = os.getlogin()
+        self.builtins = {
+            "cd": self.cd,
+            "help": self.help,
+        }
+
+    def help(self, args):
+        print("Bienvenu sur mon shell personel !!!")
+        print("Vous avez accès à un shell classique complètement écris en python.")
+
+    def cd(self, args):
+        if len(args) > 1:
+            print("cd: trop d'arguments")
+            return
+
+        # Sans argument, on va dans le dossier personnel comme dans bash
+        path = os.path.expanduser(args[0] if args else "~")
+
+        try:
+            os.chdir(path)
+        except FileNotFoundError:
+            print(f"cd: '{path}' n'existe pas.")
+        except NotADirectoryError:
+            print(f"cd: '{path}' est un fichier, pas un dossier.")
+        except PermissionError:
+            print(f"cd: '{path}' a besoin de permissions que vous n'avez pas.")
 
     def get_user_input(self):
         cwd = os.path.basename(os.getcwd()) or "/"
@@ -28,6 +53,11 @@ class MyShell:
             return None
 
     def run_cmd(self, cmd):
+        # Les commandes internes tournent dans le shell lui-même (cd doit changer SON dossier)
+        if cmd[0] in self.builtins:
+            self.builtins[cmd[0]](cmd[1:])
+            return
+
         pid = os.fork()
         if pid == 0:
             try:
